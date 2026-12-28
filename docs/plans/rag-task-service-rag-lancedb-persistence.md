@@ -2,7 +2,7 @@
 
 ## Context
 
-`work/rust/rag-task-service` 当前 RAG 链路是玩具级：[rag.rs](file:///your/workspace/work/rust/rag-task-service/src/rag.rs) 用 `DefaultHasher` 对 bigram 哈希到 384 维做伪 embedding；[store.rs](file:///your/workspace/work/rust/rag-task-service/src/store.rs) 把 `chunks: Vec<DocumentChunk>` 全放在内存 `TaskStore` 里，`search()` 线性扫描余弦相似度，进程重启即丢失。
+`work/rust/rag-task-service` 当前 RAG 链路是玩具级：[rag.rs](../../src/rag.rs) 用 `DefaultHasher` 对 bigram 哈希到 384 维做伪 embedding；[store.rs](../../src/store.rs) 把 `chunks: Vec<DocumentChunk>` 全放在内存 `TaskStore` 里，`search()` 线性扫描余弦相似度，进程重启即丢失。
 
 目标：在保持现有 demo/测试离线可跑的前提下，**可切换地**接入持久化向量数据库与真实语义 embedding，使 RAG 链路具备生产形态。
 
@@ -44,7 +44,7 @@ pub(crate) trait VectorStore: Send + Sync {
 
 ### AppState 与锁无关化重构
 
-`AppState`（[store.rs](file:///your/workspace/work/rust/rag-task-service/src/store.rs)）新增字段：
+`AppState`（[store.rs](../../src/store.rs)）新增字段：
 ```rust
 pub struct AppState {
     pub(crate) store: Arc<RwLock<TaskStore>>,
@@ -53,7 +53,7 @@ pub struct AppState {
     import_tx: mpsc::Sender<ImportJob>,
 }
 ```
-`AppState::new(config: Config)` 取代无参 `new()`（[main.rs](file:///your/workspace/work/rust/rag-task-service/src/main.rs) 调用处同步改）。`Config` 决定构造哪个 embedder/vector_store。
+`AppState::new(config: Config)` 取代无参 `new()`（[main.rs](../../src/main.rs) 调用处同步改）。`Config` 决定构造哪个 embedder/vector_store。
 
 **关键：网络/磁盘 I/O 不持 TaskStore 锁。** `process_import` 重排为：
 1. `store.write().await.begin_import(job)` → 标记 Processing、task 5%，返回 content（短暂锁）
