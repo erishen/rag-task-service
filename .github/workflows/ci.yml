@@ -16,12 +16,19 @@ jobs:
     name: cargo check + clippy + test
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      PROTOC: /usr/bin/protoc
+      PROTOC_INCLUDE: /usr/include
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
       - uses: Swatinem/rust-cache@v2
+      - name: install protoc
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends protobuf-compiler libprotobuf-dev
       - name: Check
         run: make check
       - name: Lint
