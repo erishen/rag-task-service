@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# 这个仓没有 CI：Makefile 里的门禁目标此前只靠本地手工跑，编译错误与测试回归
+# 只在自己记得执行时才被发现。
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: cargo check + clippy + test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Check
+        run: make check
+      - name: Lint
+        run: make lint
+      - name: Test
+        run: make test
